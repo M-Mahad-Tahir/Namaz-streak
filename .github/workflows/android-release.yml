@@ -1,4 +1,4 @@
-name: Build signed Android App Bundle (.aab)
+name: Build signed Android release (.aab + .apk)
 
 on:
   workflow_dispatch:
@@ -52,15 +52,26 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew bundleRelease --no-daemon
+          ./gradlew bundleRelease assembleRelease --no-daemon
 
-      - name: Verify signature
+      - name: Verify AAB signature
         run: jarsigner -verify android/app/build/outputs/bundle/release/app-release.aab | tail -1
+
+      - name: Verify APK signature
+        run: |
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          "$APKSIGNER" verify --verbose android/app/build/outputs/apk/release/app-release.apk | head -5
 
       - uses: actions/upload-artifact@v4
         with:
           name: app-release-aab
           path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
 
       - name: Remove keystore
