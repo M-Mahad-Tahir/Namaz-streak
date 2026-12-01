@@ -1,0 +1,9 @@
+{
+  "appId": "com.huzaifa.namazstreak",
+  "appName": "Namaz Streak",
+  "webDir": "www",
+  "android": { "backgroundColor": "#1F6B52" },
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_star", "iconColor": "#1F6B52" }
+  }
+}

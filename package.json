@@ -1,0 +1,18 @@
+{
+  "name": "namaz-streak",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Namaz Streak: prayer and Quran tracker with Azan",
+  "scripts": {
+    "sync": "cap sync android",
+    "open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.2",
+    "@capacitor/core": "8.6.2",
+    "@capacitor/local-notifications": "8.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.2"
+  }
+}

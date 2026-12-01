@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Namaz Streak</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EAF2EE; --surface:#FFFFFF; --ink:#12342A; --muted:#5B7369;
+  --brand:#1F6B52; --gold:#B8901F; --done:#DDEFE6; --line:#CFE0D7; --warn:#B23A2E;
+  color-scheme:light; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0D2620; --surface:#143A30; --ink:#EAF4EF; --muted:#9DB8AC;
+    --brand:#4FBF92; --gold:#E3BE52; --done:#1D5442; --line:#24503F; --warn:#F08A7E;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0D2620; --surface:#143A30; --ink:#EAF4EF; --muted:#9DB8AC;
+  --brand:#4FBF92; --gold:#E3BE52; --done:#1D5442; --line:#24503F; --warn:#F08A7E;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+main{max-width:480px;margin:0 auto;padding:16px 16px 110px}
+h2{font-size:1.35rem;margin:6px 0 14px}
+.view{animation:fade .28s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* header */
+.dates{text-align:center}
+.bismillah{font-family:"Amiri",serif;font-size:1.5rem;color:var(--gold);margin:0}
+.hijri{font-family:"Amiri","Times New Roman",serif;font-size:1.25rem;font-weight:700;margin:2px 0 0}
+.greg{font-size:.85rem;color:var(--muted)}
+
+/* hero star */
+.hero{display:flex;flex-direction:column;align-items:center;margin:10px 0 18px}
+.star{position:relative;width:190px;height:190px}
+.star svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.spin{transform-origin:50px 50px;animation:spin 90s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ring{transition:stroke-dashoffset .8s cubic-bezier(.3,1.4,.5,1)}
+.star .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.star .num b{font-size:3.1rem;font-weight:800;line-height:1}
+.star .num span{font-size:.82rem;color:var(--muted)}
+.next{margin-top:10px;text-align:center;font-weight:600}
+.next small{display:block;font-weight:400;color:var(--muted)}
+
+.place{display:flex;gap:8px;align-items:center;justify-content:center;margin-bottom:14px;font-size:.9rem;color:var(--muted)}
+select,input{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+input{width:90px}
+
+/* rows */
+.list{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;transition:background .3s,border-color .3s}
+.row.done{background:var(--done);border-color:transparent}
+.row.missed .when{color:var(--warn)}
+.name{font-weight:800;font-size:1.05rem}
+.when{font-size:.84rem;color:var(--muted)}
+.tag{font-size:.72rem;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--gold);color:#1a1405;margin-left:6px;vertical-align:2px}
+.mark{font:inherit;font-weight:600;border:2px solid var(--brand);background:transparent;color:var(--brand);border-radius:999px;padding:7px 14px;cursor:pointer;min-width:112px;transition:background .2s,color .2s}
+.row.done .mark{background:var(--brand);color:var(--surface)}
+.pop{animation:pop .35s ease}
+@keyframes pop{40%{transform:scale(1.12)}}
+
+button{cursor:pointer}
+:is(button,a,select,input):focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn{display:block;width:100%;margin-top:16px;font:inherit;font-weight:600;padding:12px;border-radius:12px;border:none;background:var(--gold);color:#1a1405}
+.btn.ghost{background:transparent;border:2px solid var(--brand);color:var(--brand)}
+.note{font-size:.82rem;color:var(--muted);text-align:center;margin-top:8px}
+
+.week{display:flex;justify-content:center;gap:6px;margin-top:20px}
+.day{width:36px;text-align:center;font-size:.72rem;color:var(--muted)}
+.dot{width:26px;height:26px;margin:0 auto 4px;border-radius:50%;border:2px solid var(--line)}
+.dot.full{background:var(--brand);border-color:var(--brand)}
+.dot.part{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 30%,transparent)}
+
+/* darood */
+.dtext{font-family:"Amiri","Times New Roman",serif;font-size:1.75rem;line-height:1.9;text-align:center;direction:rtl;margin:2px 0 4px}
+.dmean{text-align:center;font-size:.84rem;color:var(--muted);margin:0}
+.counter{position:relative;display:block;width:224px;height:224px;margin:6px auto 4px;padding:0;border:none;background:none;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent;font:inherit;color:inherit}
+.counter svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.counter .cin{position:absolute;inset:20px;border-radius:50%;background:var(--brand);color:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:transform .08s}
+.counter:active .cin{transform:scale(.95)}
+.counter .cin b{font-size:3.3rem;font-weight:800;line-height:1}
+.counter .cin span{font-size:.85rem;opacity:.9}
+.dsmall{font:inherit;font-weight:600;font-size:.88rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:6px 12px}
+.dstats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dstats div{text-align:center}
+.dstats b{display:block;font-size:1.5rem;font-weight:800;line-height:1.2}
+.dstats span{font-size:.8rem;color:var(--muted)}
+/* quran */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.qbig{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.qbig b{font-family:"Amiri",serif;font-size:2.2rem;line-height:1.1}
+.qbig span{color:var(--muted);font-size:.9rem}
+.bar{height:10px;border-radius:999px;background:var(--line);overflow:hidden;margin:10px 0 6px}
+.bar i{display:block;height:100%;background:var(--brand);border-radius:inherit;transition:width .6s ease}
+.bar.gold i{background:var(--gold)}
+.sub{font-size:.84rem;color:var(--muted);margin:0}
+.stepper{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.stepper button{width:56px;height:56px;border-radius:50%;border:2px solid var(--brand);background:transparent;color:var(--brand);font-size:1.8rem;font-weight:800;line-height:1}
+.stepper button.plus{background:var(--brand);color:var(--surface)}
+.stepper div{text-align:center}
+.stepper b{display:block;font-size:2.4rem;font-weight:800;line-height:1.1}
+.stepper span{font-size:.84rem;color:var(--muted)}
+.field{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:.92rem}
+.field button{font:inherit;font-weight:600;border:none;border-radius:8px;padding:7px 12px;background:var(--brand);color:var(--surface)}
+.field button.alt{background:transparent;border:2px solid var(--brand);color:var(--brand);padding:5px 12px}
+.azan{margin-top:16px}
+.azan .field{flex-wrap:wrap;justify-content:flex-start}
+#azanRec.on{background:var(--warn);border-color:var(--warn);color:#fff}
+.recdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:1px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+.azan .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.azan .top b{font-size:1.05rem}
+.switch{display:flex;align-items:center;gap:8px;font-weight:600;font-size:.9rem;cursor:pointer}
+.switch input{width:22px;height:22px;accent-color:var(--brand);margin:0}
+
+/* qibla */
+.compass{position:relative;width:min(280px,80vw);aspect-ratio:1;margin:8px auto 14px}
+.compass svg{width:100%;height:100%}
+#dial{transition:transform .25s linear;transform-origin:50% 50%}
+.qinfo{text-align:center}
+.qinfo b{font-size:2rem;font-weight:800}
+
+/* record */
+.monthnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.monthnav button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;width:38px;height:38px;font-size:1.1rem}
+.monthnav b{font-size:1.05rem}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.cal .h{font-size:.72rem;color:var(--muted);text-align:center}
+.cell{aspect-ratio:1;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:600;background:var(--line);color:var(--ink)}
+.cell.today{outline:2px solid var(--gold);outline-offset:1px}
+.cell.future{opacity:.35}
+.cell.empty{background:transparent}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat b{display:block;font-size:1.6rem;font-weight:800;line-height:1.1}
+.stat span{font-size:.8rem;color:var(--muted)}
+.pbar{display:grid;grid-template-columns:70px 1fr 40px;align-items:center;gap:8px;font-size:.88rem;margin:6px 0}
+.pbar .bar{margin:0}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.badge{text-align:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 6px}
+.badge .e{font-size:2rem;line-height:1.2;display:block}
+.badge b{display:block;font-size:.82rem}
+.badge span{font-size:.7rem;color:var(--muted)}
+.badge.locked .e{filter:grayscale(1);opacity:.35}
+.badge.got{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,var(--surface))}
+
+/* nav */
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:20}
+nav div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+nav a{display:flex;flex-direction:column;align-items:center;padding:8px 0 10px;text-decoration:none;color:var(--muted);font-size:.74rem;font-weight:600}
+nav a .i{font-size:1.35rem;line-height:1.2}
+nav a[aria-current="page"]{color:var(--brand)}
+nav a[aria-current="page"] .i{transform:translateY(-2px)}
+
+/* toast + confetti */
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;z-index:40;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:30}
+#confetti i{position:absolute;top:-12px;width:8px;height:14px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+
+@media (prefers-reduced-motion:reduce){
+  .spin,.view,.pop{animation:none}
+  .ring,#dial,.bar i,.row,.mark{transition:none}
+}
+</style>
+</head>
+<body>
+<main>
+  <header class="dates">
+    <p class="bismillah">بِسْمِ ٱللّٰهِ</p>
+    <p class="hijri" id="hijri"></p>
+    <div class="greg" id="greg"></div>
+  </header>
+
+  <!-- AAJ -->
+  <section class="view" id="v-aaj">
+    <div class="hero" aria-live="polite">
+      <div class="star">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="47" fill="none" stroke="var(--line)" stroke-width="3"/>
+          <circle class="ring" id="ring" cx="50" cy="50" r="47" fill="none" stroke="var(--brand)" stroke-width="3" stroke-linecap="round" transform="rotate(-90 50 50)" stroke-dasharray="295.3" stroke-dashoffset="295.3"/>
+          <g class="spin">
+            <rect x="22" y="22" width="56" height="56" rx="4" fill="none" stroke="var(--gold)" stroke-width="2.5"/>
+            <rect x="22" y="22" width="56" height="56" rx="4" fill="none" stroke="var(--gold)" stroke-width="2.5" transform="rotate(45 50 50)"/>
+          </g>
+        </svg>
+        <div class="num"><b id="streak">0</b><span>day streak</span></div>
+      </div>
+      <div class="next" id="next">Calculating prayer times…</div>
+    </div>
+
+    <div class="place">
+      <span>Location:</span>
+      <select id="city" aria-label="Choose city">
+        <option value="gps">My location</option>
+        <option value="30.1575,71.5249">Multan</option>
+        <option value="31.5204,74.3587">Lahore</option>
+        <option value="24.8607,67.0011">Karachi</option>
+        <option value="33.6844,73.0479">Islamabad</option>
+        <option value="33.5651,73.0169">Rawalpindi</option>
+        <option value="31.4504,73.1350">Faisalabad</option>
+        <option value="34.0151,71.5249">Peshawar</option>
+        <option value="30.1798,66.9750">Quetta</option>
+        <option value="29.3956,71.6836">Bahawalpur</option>
+        <option value="32.1877,74.1945">Gujranwala</option>
+        <option value="32.4945,74.5229">Sialkot</option>
+        <option value="25.3960,68.3578">Hyderabad</option>
+      </select>
+    </div>
+
+    <div class="list" id="list"></div>
+    <div class="week" id="week" aria-label="Last 7 days"></div>
+
+    <button class="btn" id="notif">Turn on reminders</button>
+    <p class="note" id="nnote">You’ll get a reminder 20 minutes before each prayer time ends, while the app is open.</p>
+
+    <div class="panel azan">
+      <div class="top">
+        <div><b>🔊 Azan</b><p class="sub">Plays when each prayer time starts, while the app is open.</p></div>
+        <label class="switch"><input type="checkbox" id="azanOn"> On</label>
+      </div>
+      <div class="field">
+        <button id="azanPick">Choose Azan audio</button>
+        <button id="azanRec" class="alt">🎙️ Record Azan</button>
+        <button id="azanTest" class="alt">Play test</button>
+      </div>
+      <input type="file" id="azanFile" accept="audio/*" hidden>
+      <p class="sub" id="azanNote" style="margin-top:10px">Choose the audio.</p>
+    </div>
+  </section>
+
+  <!-- QURAN -->
+  <section class="view" id="v-quran" hidden>
+    <h2>Quran</h2>
+    <div class="panel">
+      <div class="qbig"><b id="qPara">Para 1</b><span id="qPage">Safha 0 / 604</span></div>
+      <div class="bar"><i id="qBar" style="width:0"></i></div>
+      <p class="sub" id="qSub"></p>
+    </div>
+    <div class="panel">
+      <div class="stepper">
+        <button data-q="-1" aria-label="One page less">−</button>
+        <div><b id="qToday">0</b><span>pages read today</span></div>
+        <button class="plus" data-q="1" aria-label="One more page">+</button>
+      </div>
+      <div class="bar gold"><i id="qTBar" style="width:0"></i></div>
+      <p class="sub" id="qTSub"></p>
+    </div>
+    <div class="panel">
+      <div class="field"><label for="qTarget">Daily goal</label>
+        <select id="qTarget">
+          <option value="1">1 page</option><option value="2">2 pages</option><option value="4">4 pages</option>
+          <option value="5">5 pages</option><option value="10">10 pages</option><option value="20">20 pages (1 para)</option>
+        </select></div>
+      <div class="field"><label for="qSet">Last page read</label>
+        <span><input id="qSet" type="number" min="0" max="604" inputmode="numeric"> <button id="qSave">Save</button></span></div>
+      <p class="sub" id="qEta" style="margin-top:10px"></p>
+    </div>
+  </section>
+
+  <!-- DAROOD -->
+  <section class="view" id="v-darood" hidden>
+    <h2>Darood</h2>
+    <div class="panel">
+      <p class="dtext">اللّٰهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ وَعَلَىٰ آلِ مُحَمَّدٍ</p>
+      <p class="dmean">O Allah, send blessings upon Muhammad and the family of Muhammad.</p>
+    </div>
+    <div class="panel">
+      <button class="counter" id="dTap" aria-label="Count one Darood">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="46" fill="none" stroke="var(--line)" stroke-width="3"/>
+          <circle id="dRing" class="ring" cx="50" cy="50" r="46" fill="none" stroke="var(--gold)" stroke-width="3" stroke-linecap="round" transform="rotate(-90 50 50)" stroke-dasharray="289.03" stroke-dashoffset="289.03"/>
+        </svg>
+        <span class="cin"><b id="dCount">0</b><span>Tap to count</span></span>
+      </button>
+      <div class="drow" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px">
+        <p class="sub" id="dGoalTxt"></p>
+        <button class="dsmall" id="dUndo">Undo</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="dstats">
+        <div><b id="dStreak">0</b><span>day Darood streak</span></div>
+        <div><b id="dTotal">0</b><span>Darood in total</span></div>
+      </div>
+      <div class="field"><label for="dGoal">Daily goal</label>
+        <select id="dGoal">
+          <option value="11">11</option><option value="33">33</option><option value="100">100</option>
+          <option value="313">313</option><option value="1000">1,000</option>
+        </select></div>
+    </div>
+  </section>
+
+  <!-- QIBLA -->
+  <section class="view" id="v-qibla" hidden>
+    <h2>Qibla</h2>
+    <div class="compass">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <g id="dial">
+          <circle cx="100" cy="100" r="92" fill="var(--surface)" stroke="var(--line)" stroke-width="3"/>
+          <circle cx="100" cy="100" r="72" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="2 6"/>
+          <text x="100" y="26" text-anchor="middle" font-size="14" font-weight="800" fill="var(--warn)">N</text>
+          <text x="178" y="105" text-anchor="middle" font-size="12" fill="var(--muted)">E</text>
+          <text x="100" y="186" text-anchor="middle" font-size="12" fill="var(--muted)">S</text>
+          <text x="22" y="105" text-anchor="middle" font-size="12" fill="var(--muted)">W</text>
+          <g id="qneedle">
+            <line x1="100" y1="100" x2="100" y2="40" stroke="var(--gold)" stroke-width="5" stroke-linecap="round"/>
+            <text x="100" y="36" text-anchor="middle" font-size="24">🕋</text>
+          </g>
+          <circle cx="100" cy="100" r="7" fill="var(--brand)"/>
+        </g>
+      </svg>
+    </div>
+    <div class="qinfo">
+      <b id="qDeg">–</b>
+      <p class="sub" id="qText">Choose a location to find the Qibla direction.</p>
+    </div>
+    <button class="btn ghost" id="compassBtn">Use phone compass</button>
+    <p class="note" id="cNote">Without a compass: point the top of your phone north, then 🕋 shows the Qibla.</p>
+  </section>
+
+  <!-- RECORD -->
+  <section class="view" id="v-record" hidden>
+    <h2>Record and rewards</h2>
+    <div class="panel">
+      <div class="monthnav">
+        <button id="mPrev" aria-label="Previous month">‹</button>
+        <b id="mTitle"></b>
+        <button id="mNext" aria-label="Next month">›</button>
+      </div>
+      <div class="cal" id="cal"></div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="panel" id="perPrayer"></div>
+    <div class="panel" id="acct">
+      <b>☁️ Account and backup</b>
+      <p class="sub" id="acctStatus" style="margin:4px 0 10px">Sign in to save your record online.</p>
+      <div id="acctForm">
+        <input id="acctEmail" type="email" placeholder="Email" autocomplete="email" style="width:100%;margin-bottom:8px">
+        <input id="acctPass" type="password" placeholder="Password (6+ characters)" autocomplete="current-password" style="width:100%;margin-bottom:8px">
+        <div class="field" style="margin-top:0"><button id="acctIn">Sign in</button><button id="acctUp" class="alt">Create account</button></div>
+      </div>
+      <div id="acctOut" hidden><div class="field" style="margin-top:0"><button id="acctSync">Sync now</button><button id="acctBye" class="alt">Sign out</button></div></div>
+    </div>
+    <h2>Rewards</h2>
+    <div class="badges" id="badges"></div>
+  </section>
+</main>
+
+<nav aria-label="Sections"><div>
+  <a href="#aaj"><span class="i">🕌</span>Today</a>
+  <a href="#quran"><span class="i">📖</span>Quran</a>
+  <a href="#darood"><span class="i">📿</span>Darood</a>
+  <a href="#qibla"><span class="i">🧭</span>Qibla</a>
+  <a href="#record"><span class="i">🏅</span>Record</a>
+</div></nav>
+
+<div class="toast" id="toast" role="status"></div>
+<div id="confetti" aria-hidden="true"></div>
+
+<script>
+/* ---------- basics ---------- */
+const CAP=window.Capacitor;
+const NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
+const LN=NATIVE&&CAP.Plugins?CAP.Plugins.LocalNotifications:null;
+const PRAYERS=["Fajr","Dhuhr","Asr","Maghrib","Isha"];
+const ITEMS=[...PRAYERS,"Quran"];
+const LABEL={Fajr:"Fajr",Dhuhr:"Zuhr",Asr:"Asr",Maghrib:"Maghrib",Isha:"Isha",Quran:"Quran"};
+const DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const HM=["Muharram","Safar","Rabi al-Awwal","Rabi al-Thani","Jumada al-Awwal","Jumada al-Thani","Rajab","Sha’ban","Ramadan","Shawwal","Dhu al-Qadah","Dhu al-Hijjah"];
+const reduceMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,"0");
+const keyOf=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parseKey=k=>{const[a,b,c]=k.split("-").map(Number);return new Date(a,b-1,c)};
+const today=()=>keyOf(new Date());
+function get(k,def){try{const v=JSON.parse(localStorage.getItem(k));return v??def}catch(e){return def}}
+function put(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+
+let LOG=get("log",{});
+let Q=Object.assign({page:0,target:4,khatams:0,daily:{}},get("quran",{}));
+let BADGES=get("badges",{});
+const saveAll=()=>{put("log",LOG);put("quran",Q);put("badges",BADGES);if(window.queueSync)queueSync()};
+
+/* ---------- done / streaks ---------- */
+function isDone(k,n){const e=LOG[k]||{};return n==="Quran"?!!(e.Quran||(Q.daily[k]||0)>0):!!e[n]}
+const countDay=k=>ITEMS.filter(n=>isDone(k,n)).length;
+const isFull=k=>countDay(k)===ITEMS.length;
+function currentRun(test){const d=new Date();let c=0;if(!test(keyOf(d)))d.setDate(d.getDate()-1);while(test(keyOf(d))){c++;d.setDate(d.getDate()-1)}return c}
+function bestRun(test){
+  const keys=[...new Set([...Object.keys(LOG),...Object.keys(Q.daily)])].filter(test).sort();
+  let best=0,run=0,prev=null;
+  for(const k of keys){const t=parseKey(k).getTime();run=(prev!==null&&Math.round((t-prev)/864e5)===1)?run+1:1;best=Math.max(best,run);prev=t}
+  return best;
+}
+const totalNamaz=()=>Object.values(LOG).reduce((s,e)=>s+PRAYERS.filter(p=>e[p]).length,0);
+const totalPages=()=>Object.values(Q.daily).reduce((s,v)=>s+v,0);
+
+/* ---------- prayer times (Karachi method, Hanafi Asr) ---------- */
+const rad=d=>d*Math.PI/180, deg=r=>r*180/Math.PI;
+const fix=(a,b)=>{a=a-b*Math.floor(a/b);return a<0?a+b:a};
+function sunPos(jd){
+  const D=jd-2451545.0;
+  const g=fix(357.529+0.98560028*D,360), q=fix(280.459+0.98564736*D,360);
+  const L=fix(q+1.915*Math.sin(rad(g))+0.020*Math.sin(rad(2*g)),360);
+  const e=23.439-0.00000036*D;
+  const RA=fix(deg(Math.atan2(Math.cos(rad(e))*Math.sin(rad(L)),Math.cos(rad(L))))/15,24);
+  return {decl:deg(Math.asin(Math.sin(rad(e))*Math.sin(rad(L)))),eqt:q/15-RA};
+}
+function prayerTimes(date,lat,lng){
+  const tz=-date.getTimezoneOffset()/60;
+  let Y=date.getFullYear(),M=date.getMonth()+1;const d=date.getDate();
+  if(M<=2){Y--;M+=12}
+  const A=Math.floor(Y/100),B=2-A+Math.floor(A/4);
+  const jd=Math.floor(365.25*(Y+4716))+Math.floor(30.6001*(M+1))+d+B-1524.5-lng/360+0.5;
+  const {decl,eqt}=sunPos(jd);
+  const noon=12+tz-lng/15-eqt;
+  const T=a=>deg(Math.acos((-Math.sin(rad(a))-Math.sin(rad(decl))*Math.sin(rad(lat)))/(Math.cos(rad(decl))*Math.cos(rad(lat)))))/15;
+  const asrA=-deg(Math.atan(1/(2+Math.tan(rad(Math.abs(lat-decl))))));
+  return {Fajr:noon-T(18),Sunrise:noon-T(0.833),Dhuhr:noon+2/60,Asr:noon+T(asrA),Maghrib:noon+T(0.833),Isha:noon+T(18)};
+}
+const fmt=min=>{let h=Math.floor(min/60)%24,m=min%60;const ap=h>=12?"PM":"AM";h=h%12||12;return h+":"+pad(m)+" "+ap};
+const nowMin=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()};
+let W=null, LAT=null, LNG=null, DAYKEY=today();
+function buildWindows(){
+  if(LAT===null)return;
+  const t=prayerTimes(new Date(),LAT,LNG),m={};
+  for(const k in t)m[k]=Math.round(t[k]*60);
+  W={Fajr:[m.Fajr,m.Sunrise],Dhuhr:[m.Dhuhr,m.Asr],Asr:[m.Asr,m.Maghrib],Maghrib:[m.Maghrib,m.Isha],Isha:[m.Isha,24*60-1]};
+}
+
+/* ---------- dates ---------- */
+function hijri(d){
+  for(const cal of ["islamic-umalqura","islamic"]){
+    try{
+      const p=new Intl.DateTimeFormat("en-u-ca-"+cal,{day:"numeric",month:"numeric",year:"numeric"}).formatToParts(d);
+      const g=t=>parseInt((p.find(x=>x.type===t)||{}).value);
+      const y=g("year"),m=g("month"),dd=g("day");
+      if(m>=1&&m<=12&&dd&&y)return dd+" "+HM[m-1]+" "+y+" AH";
+    }catch(e){}
+  }
+  return "";
+}
+function renderDates(){
+  const d=new Date();
+  $("hijri").textContent=hijri(d);
+  $("greg").textContent=DAYS[d.getDay()]+", "+d.getDate()+" "+MONTHS[d.getMonth()]+" "+d.getFullYear();
+}
+
+/* ---------- AAJ ---------- */
+function renderToday(pulse){
+  const k=today(),e=LOG[k]||{},now=nowMin();
+  $("list").innerHTML=ITEMS.map(n=>{
+    const done=isDone(k,n);
+    let when="",missed=false,tag="";
+    if(n!=="Quran"&&W){
+      when="Starts "+fmt(W[n][0])+" · Ends "+fmt(W[n][1]);
+      missed=!done&&now>W[n][1];
+      if(missed)when="Time has passed · pray qaza and mark it";
+    }
+    if(e[n]==="qaza")tag='<span class="tag">Qaza</span>';
+    return `<div class="row ${done?"done":""} ${missed?"missed":""}">
+      <div><div class="name">${LABEL[n]}${tag}</div>${when?`<div class="when">${when}</div>`:""}</div>
+      <button class="mark ${pulse===n?"pop":""}" data-n="${n}" aria-pressed="${done}">${done?"✓ Done":"Mark done"}</button>
+    </div>`;
+  }).join("");
+  const c=countDay(k);
+  $("ring").setAttribute("stroke-dashoffset",(295.3*(1-c/6)).toFixed(1));
+  $("streak").textContent=currentRun(isFull);
+  renderNext(now);
+  const out=[];
+  for(let i=6;i>=0;i--){
+    const dt=new Date();dt.setDate(dt.getDate()-i);
+    const cnt=countDay(keyOf(dt));
+    out.push(`<div class="day"><div class="dot ${cnt===6?"full":cnt>0?"part":""}" title="${cnt}/6"></div>${DAYS[dt.getDay()].slice(0,3)}</div>`);
+  }
+  $("week").innerHTML=out.join("");
+}
+function renderNext(now){
+  const el=$("next");
+  if(!W)return;
+  const k=today();
+  const cur=PRAYERS.find(p=>now>=W[p][0]&&now<=W[p][1]);
+  if(cur&&!isDone(k,cur)){
+    const l=W[cur][1]-now;
+    el.innerHTML=`It’s ${LABEL[cur]} time now<small>${Math.floor(l/60)}h ${l%60}m left before it ends</small>`;return;
+  }
+  const nx=PRAYERS.find(p=>W[p][0]>now);
+  if(nx){const l=W[nx][0]-now;el.innerHTML=`Next prayer: ${LABEL[nx]}<small>in ${Math.floor(l/60)}h ${l%60}m · ${fmt(W[nx][0])}</small>`}
+  else el.innerHTML=isFull(k)?`MashaAllah, today is complete!<small>A new day starts at Fajr</small>`:`Finish the rest of today<small>A new day starts at Fajr</small>`;
+}
+$("list").addEventListener("click",ev=>{
+  const b=ev.target.closest(".mark");if(!b)return;
+  const n=b.dataset.n,k=today(),wasFull=isFull(k);
+  LOG[k]=LOG[k]||{};
+  if(n==="Quran"&&(Q.daily[k]||0)>0){location.hash="quran";return}
+  if(LOG[k][n])delete LOG[k][n];
+  else LOG[k][n]=n==="Quran"?true:(W&&nowMin()>W[n][1]?"qaza":"ada");
+  afterChange(wasFull,n);
+});
+function afterChange(wasFull,pulse){
+  saveAll();
+  renderToday(pulse);
+  scheduleNative();
+  if(!wasFull&&isFull(today())){confetti();toast("MashaAllah! Today is complete 🌟")}
+  checkBadges(false);
+}
+
+/* ---------- QURAN ---------- */
+const paraOf=p=>p<22?1:Math.min(30,Math.floor((p-2)/20)+1);
+function renderQuran(){
+  const k=today(),t=Q.daily[k]||0,next=Math.min(604,Q.page+1);
+  $("qPara").textContent="Para "+paraOf(next);
+  $("qPage").textContent="Page "+Q.page+" / 604";
+  $("qBar").style.width=(Q.page/604*100).toFixed(1)+"%";
+  $("qSub").textContent=Math.round(Q.page/604*100)+"% of a full khatam"+(Q.khatams?" · "+Q.khatams+" khatam so far":"");
+  $("qToday").textContent=t;
+  $("qTBar").style.width=Math.min(100,t/Q.target*100)+"%";
+  $("qTSub").textContent=t>=Q.target?"Today’s goal reached ✓":"Goal: "+Q.target+" pages · "+(Q.target-t)+" left";
+  $("qTarget").value=String(Q.target);
+  if(document.activeElement!==$("qSet"))$("qSet").value=Q.page;
+  const left=604-Q.page;
+  $("qEta").textContent="At "+Q.target+" pages a day, you’ll finish the Quran in "+Math.ceil(left/Q.target)+" days.";
+}
+document.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{
+  const k=today(),wasFull=isFull(k),d=+b.dataset.q,before=Q.daily[k]||0;
+  if(d>0){
+    Q.daily[k]=before+1;Q.page++;
+    if(before+1===Q.target)toast("Today’s Quran goal reached 📖");
+    if(Q.page>=604){Q.page=0;Q.khatams++;confetti();toast("Khatam-e-Quran mubarak! ✨")}
+  }else if(before>0){
+    Q.daily[k]=before-1;if(!Q.daily[k])delete Q.daily[k];
+    Q.page=Math.max(0,Q.page-1);
+  }
+  renderQuran();afterChange(wasFull);
+});
+$("qTarget").onchange=e=>{Q.target=+e.target.value;saveAll();renderQuran()};
+$("qSave").onclick=()=>{
+  const v=Math.max(0,Math.min(604,parseInt($("qSet").value)||0));
+  Q.page=v;saveAll();renderQuran();toast("Saved: page "+v);
+};
+
+/* ---------- SUPABASE BACKEND ---------- */
+const SB_URL="https://dnopyapoffxdwzocwkga.supabase.co";
+const SB_KEY="sb_publishable_LcIvh7JOGDzuQgNiV1Y7mQ__E852Ahy";
+let SESSION=get("sbSession",null);
+const setSession=s=>{SESSION=s;put("sbSession",s);renderAcct()};
+const NET_MSG="Online backup can’t connect from this link. Use the phone app or your own website version.";
+async function net(url,opts){try{return await fetch(url,opts)}catch(e){throw new Error(NET_MSG)}}
+async function sbAuth(path,body){
+  const r=await net(SB_URL+"/auth/v1/"+path,{method:"POST",headers:{apikey:SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.msg||j.error_description||j.message||"Something went wrong");
+  return j;
+}
+function keepSession(j){
+  if(!j.access_token)return false;
+  setSession({access:j.access_token,refresh:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,email:(j.user&&j.user.email)||"",uid:j.user&&j.user.id});
+  return true;
+}
+async function token(){
+  if(!SESSION)return null;
+  if(Date.now()>SESSION.exp-60000){
+    try{keepSession(await sbAuth("token?grant_type=refresh_token",{refresh_token:SESSION.refresh}))}
+    catch(e){setSession(null);return null}
+  }
+  return SESSION.access;
+}
+async function sbReq(method,path,body,extra){
+  const t=await token();if(!t)throw new Error("Not signed in");
+  const r=await net(SB_URL+"/rest/v1/"+path,{method,headers:Object.assign({apikey:SB_KEY,Authorization:"Bearer "+t,"Content-Type":"application/json"},extra||{}),body:body?JSON.stringify(body):undefined});
+  if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.message||("Error "+r.status))}
+  return r.status===204?null:r.json().catch(()=>null);
+}
+const upsert=(table,rows)=>rows.length?sbReq("POST",table,rows,{Prefer:"resolution=merge-duplicates,return=minimal"}):null;
+async function pushAll(){
+  const uid=SESSION&&SESSION.uid;if(!uid)return;
+  const v=x=>x?(x==="qaza"?"qaza":"ada"):null;
+  await upsert("prayer_logs",Object.entries(LOG).map(([day,e])=>({user_id:uid,day,fajr:v(e.Fajr),dhuhr:v(e.Dhuhr),asr:v(e.Asr),maghrib:v(e.Maghrib),isha:v(e.Isha),quran:!!e.Quran,updated_at:new Date().toISOString()})));
+  await upsert("quran_progress",[{user_id:uid,page:Q.page,target:Q.target,khatams:Q.khatams,daily:Q.daily,updated_at:new Date().toISOString()}]);
+  await upsert("darood_logs",Object.entries(DAR.daily).map(([day,count])=>({user_id:uid,day,count})));
+  await upsert("badges",Object.entries(BADGES).map(([badge,d])=>({user_id:uid,badge,earned_on:d})));
+}
+async function pullAll(){
+  const [pl,qp,dl,bd]=await Promise.all(["prayer_logs","quran_progress","darood_logs","badges"].map(t=>sbReq("GET",t+"?select=*")));
+  const map={fajr:"Fajr",dhuhr:"Dhuhr",asr:"Asr",maghrib:"Maghrib",isha:"Isha"};
+  (pl||[]).forEach(r=>{const e=LOG[r.day]=LOG[r.day]||{};for(const c in map){if(r[c]&&!e[map[c]])e[map[c]]=r[c]}if(r.quran)e.Quran=true});
+  if(qp&&qp[0]){const q=qp[0];Q.page=Math.max(Q.page,q.page||0);Q.khatams=Math.max(Q.khatams,q.khatams||0);
+    for(const k in (q.daily||{}))Q.daily[k]=Math.max(Q.daily[k]||0,q.daily[k])}
+  (dl||[]).forEach(r=>{DAR.daily[r.day]=Math.max(DAR.daily[r.day]||0,r.count||0)});
+  (bd||[]).forEach(r=>{if(!BADGES[r.badge])BADGES[r.badge]=r.earned_on});
+  put("log",LOG);put("quran",Q);put("badges",BADGES);put("darood",DAR);
+}
+let syncTimer=null,syncing=false;
+window.queueSync=()=>{if(!SESSION)return;clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,1500)};
+async function syncNow(full){
+  if(!SESSION||syncing)return;syncing=true;$("acctStatus").textContent="Syncing…";
+  try{
+    if(full)await pullAll();
+    await pushAll();
+    put("lastSync",Date.now());
+    if(full){renderToday();renderQuran();renderDarood();if(!$("v-record").hidden)renderRecord()}
+  }catch(e){$("acctStatus").textContent="Couldn’t sync: "+e.message;syncing=false;return}
+  syncing=false;renderAcct();
+}
+function renderAcct(){
+  const on=!!SESSION;
+  $("acctForm").hidden=on;$("acctOut").hidden=!on;
+  if(on){const t=get("lastSync",0);$("acctStatus").textContent="Signed in as "+(SESSION.email||"you")+(t?" · Saved online ✓":"")}
+  else $("acctStatus").textContent="Sign in to save your record online.";
+}
+async function doAuth(signup){
+  const email=$("acctEmail").value.trim(),password=$("acctPass").value;
+  if(!email||password.length<6){toast("Enter your email and a password of 6+ characters.");return}
+  $("acctStatus").textContent=signup?"Creating account…":"Signing in…";
+  try{
+    const j=await sbAuth(signup?"signup":"token?grant_type=password",{email,password});
+    if(keepSession(j)){toast("Signed in ✓");syncNow(true)}
+    else{$("acctStatus").textContent="Check your email and tap the link to confirm, then sign in.";}
+  }catch(e){$("acctStatus").textContent=e.message}
+}
+$("acctIn").onclick=()=>doAuth(false);
+$("acctUp").onclick=()=>doAuth(true);
+$("acctSync").onclick=()=>syncNow(true);
+$("acctBye").onclick=()=>{setSession(null);put("lastSync",0);toast("Signed out")};
+
+/* ---------- DAROOD ---------- */
+let DAR=Object.assign({goal:100,daily:{}},get("darood",{}));
+const saveDar=()=>{put("darood",DAR);if(window.queueSync)queueSync()};
+const totalDarood=()=>Object.values(DAR.daily).reduce((s,v)=>s+v,0);
+function renderDarood(){
+  const n=DAR.daily[today()]||0,g=DAR.goal;
+  $("dCount").textContent=n.toLocaleString("en");
+  $("dRing").setAttribute("stroke-dashoffset",(289.03*(1-Math.min(1,n/g))).toFixed(1));
+  $("dGoalTxt").textContent=n>=g?"Today’s goal reached ✓":"Goal: "+g.toLocaleString("en")+" · "+(g-n).toLocaleString("en")+" left";
+  $("dGoal").value=String(g);
+  $("dTotal").textContent=totalDarood().toLocaleString("en");
+  $("dStreak").textContent=currentRun(k=>(DAR.daily[k]||0)>=DAR.goal);
+}
+$("dTap").onclick=()=>{
+  const k=today(),before=DAR.daily[k]||0;
+  DAR.daily[k]=before+1;saveDar();
+  try{if(navigator.vibrate)navigator.vibrate(8)}catch(e){}
+  if(before+1===DAR.goal){confetti();toast("MashaAllah! Darood goal reached 🤲")}
+  renderDarood();checkBadges(false);
+};
+$("dUndo").onclick=()=>{const k=today();if(DAR.daily[k]>0){DAR.daily[k]--;if(!DAR.daily[k])delete DAR.daily[k];saveDar();renderDarood()}};
+$("dGoal").onchange=e=>{DAR.goal=+e.target.value;saveDar();renderDarood()};
+
+/* ---------- QIBLA ---------- */
+const KAABA=[21.4225,39.8262];
+let HEADING=null;
+function qiblaBearing(lat,lng){
+  const p1=rad(lat),p2=rad(KAABA[0]),dl=rad(KAABA[1]-lng);
+  return fix(deg(Math.atan2(Math.sin(dl),Math.cos(p1)*Math.tan(p2)-Math.sin(p1)*Math.cos(dl))),360);
+}
+function distKm(lat,lng){
+  const p1=rad(lat),p2=rad(KAABA[0]),dp=p2-p1,dl=rad(KAABA[1]-lng);
+  const a=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;
+  return Math.round(6371*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a)));
+}
+function drawCompass(){
+  if(LAT===null)return;
+  const b=qiblaBearing(LAT,LNG);
+  $("qneedle").setAttribute("transform",`rotate(${b.toFixed(1)} 100 100)`);
+  $("dial").style.transform=HEADING===null?"":`rotate(${-HEADING}deg)`;
+  $("qDeg").textContent=Math.round(b)+"°";
+  $("qText").textContent="Qibla is "+Math.round(b)+"° from North · Kaaba is "+distKm(LAT,LNG).toLocaleString("en")+" km away";
+  if(HEADING!==null){
+    const diff=Math.abs(((b-HEADING+540)%360)-180);
+    $("cNote").textContent=diff<6?"Perfect! You’re facing the Qibla 🕋":"Turn your phone until 🕋 points straight up.";
+  }
+}
+$("compassBtn").onclick=async()=>{
+  try{
+    if(typeof DeviceOrientationEvent!=="undefined"&&typeof DeviceOrientationEvent.requestPermission==="function"){
+      if(await DeviceOrientationEvent.requestPermission()!=="granted")throw 0;
+    }
+    const h=e=>{
+      let hd=null;
+      if(typeof e.webkitCompassHeading==="number")hd=e.webkitCompassHeading;
+      else if(e.absolute&&e.alpha!=null)hd=360-e.alpha;
+      if(hd!==null){HEADING=hd;drawCompass()}
+    };
+    addEventListener("deviceorientationabsolute",h);addEventListener("deviceorientation",h);
+    $("cNote").textContent="Starting compass…";
+    setTimeout(()=>{if(HEADING===null)$("cNote").textContent="No compass found on this device. Point the top of your phone north, then 🕋 shows the Qibla."},3000);
+  }catch(e){$("cNote").textContent="Compass permission was denied. Point the top of your phone north, then 🕋 shows the Qibla."}
+};
+
+/* ---------- RECORD ---------- */
+let MV=(()=>{const d=new Date();return{y:d.getFullYear(),m:d.getMonth()}})();
+function renderRecord(){
+  const {y,m}=MV,first=new Date(y,m,1),days=new Date(y,m+1,0).getDate(),tk=today(),now=new Date();
+  $("mTitle").textContent=MONTHS[m]+" "+y;
+  $("mNext").disabled=y===now.getFullYear()&&m===now.getMonth();
+  let html=DAYS.map(d=>`<div class="h">${d.slice(0,2)}</div>`).join("");
+  for(let i=0;i<first.getDay();i++)html+='<div class="cell empty"></div>';
+  let namaz=0,ada=0,fullDays=0,pages=0,dar=0,elapsed=0;const per={};PRAYERS.forEach(p=>per[p]=0);
+  for(let d=1;d<=days;d++){
+    const k=keyOf(new Date(y,m,d)),c=countDay(k),future=k>tk,e=LOG[k]||{};
+    if(!future)elapsed++;
+    PRAYERS.forEach(p=>{if(e[p]){namaz++;per[p]++;if(e[p]!=="qaza")ada++}});
+    if(c===6)fullDays++;
+    pages+=Q.daily[k]||0;
+    dar+=DAR.daily[k]||0;
+    const pct=c?20+c/6*80:0;
+    const bg=c?`background:color-mix(in srgb,var(--brand) ${pct}%,var(--line));color:${c>=4?"var(--surface)":"var(--ink)"}`:"";
+    html+=`<div class="cell ${k===tk?"today":""} ${future?"future":""}" style="${bg}" title="${c}/6">${d}</div>`;
+  }
+  $("cal").innerHTML=html;
+  const best=bestRun(isFull);
+  $("stats").innerHTML=[
+    [namaz,"prayers this month"],
+    [namaz?Math.round(ada/namaz*100)+"%":"–","prayed on time"],
+    [fullDays,"complete days"],
+    [pages,"Quran pages"],
+    [currentRun(isFull),"current streak"],
+    [best,"longest streak"],
+    [dar.toLocaleString("en"),"Darood this month"],
+    [totalDarood().toLocaleString("en"),"Darood in total"]
+  ].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
+  const ed=Math.max(1,elapsed);
+  $("perPrayer").innerHTML='<b>Each prayer this month</b>'+PRAYERS.map(p=>{
+    const pc=Math.round(per[p]/ed*100);
+    return `<div class="pbar"><span>${LABEL[p]}</span><div class="bar"><i style="width:${pc}%"></i></div><span>${pc}%</span></div>`;
+  }).join("");
+  $("badges").innerHTML=BADGE_DEFS.map(([id,e,t,s])=>
+    `<div class="badge ${BADGES[id]?"got":"locked"}"><span class="e">${e}</span><b>${t}</b><span>${s}</span></div>`).join("");
+}
+$("mPrev").onclick=()=>{MV.m--;if(MV.m<0){MV.m=11;MV.y--}renderRecord()};
+$("mNext").onclick=()=>{MV.m++;if(MV.m>11){MV.m=0;MV.y++}renderRecord()};
+
+/* ---------- badges ---------- */
+const BADGE_DEFS=[
+  ["first","🌱","First step","First prayer",()=>totalNamaz()>=1],
+  ["s3","🔥","Three days","3-day streak",()=>bestRun(isFull)>=3],
+  ["s7","⭐","One week","7-day streak",()=>bestRun(isFull)>=7],
+  ["fajr7","🌅","Fajr star","Fajr 7 days in a row",()=>bestRun(k=>isDone(k,"Fajr"))>=7],
+  ["para","📗","One para","20 pages read",()=>totalPages()>=20],
+  ["n100","💯","Hundred prayers","100 prayers",()=>totalNamaz()>=100],
+  ["s30","🌙","One month","30-day streak",()=>bestRun(isFull)>=30],
+  ["s40","🏆","Chilla","40-day streak",()=>bestRun(isFull)>=40],
+  ["p300","📖","300 pages","300 pages read",()=>totalPages()>=300],
+  ["n500","🕌","Five hundred","500 prayers",()=>totalNamaz()>=500],
+  ["khatam","✨","Khatam","First full Quran",()=>Q.khatams>=1],
+  ["s100","👑","100 days","100-day streak",()=>bestRun(isFull)>=100],
+  ["d1k","🤲","1,000 Darood","1,000 Darood in total",()=>totalDarood()>=1000],
+  ["d10k","🌹","10,000 Darood","10,000 Darood in total",()=>totalDarood()>=10000]
+];
+function checkBadges(silent){
+  const fresh=[];
+  for(const [id,e,t,,test] of BADGE_DEFS){if(!BADGES[id]&&test()){BADGES[id]=today();fresh.push(e+" "+t)}}
+  if(fresh.length){saveAll();if(!silent){setTimeout(()=>{toast("New reward: "+fresh.join(", "));confetti()},900)}}
+}
+
+/* ---------- toast & confetti ---------- */
+let tt;
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),2600)}
+function confetti(){
+  if(reduceMotion)return;
+  const box=$("confetti"),cols=["#E3BE52","#1F6B52","#4FBF92","#E57373","#64B5F6","#FFFFFF"];
+  for(let i=0;i<60;i++){
+    const c=document.createElement("i");
+    c.style.left=Math.random()*100+"vw";
+    c.style.background=cols[i%cols.length];
+    c.style.animationDuration=(1.6+Math.random()*1.6)+"s";
+    c.style.animationDelay=(Math.random()*.4)+"s";
+    c.style.transform=`rotate(${Math.random()*360}deg)`;
+    box.appendChild(c);setTimeout(()=>c.remove(),3800);
+  }
+}
+
+/* ---------- notifications ---------- */
+const canNotify=()=>"Notification" in window;
+$("notif").onclick=async()=>{
+  if(NATIVE){await nativeSetup();await scheduleNative();$("nnote").textContent="Reminders are on, even when the app is closed.";return}
+  const note=$("nnote");
+  if(!canNotify()){note.textContent="Notifications don’t work in this browser. Try opening the app in your phone’s browser.";return}
+  try{
+    const p=await Notification.requestPermission();
+    note.textContent=p==="granted"?"Reminders are on. You’ll get one 20 minutes before each prayer time ends.":"Reminders are off. Allow notifications in your browser settings.";
+  }catch(e){note.textContent="Notifications can’t run here. Open the app in its own tab and try again."}
+};
+function notify(title,body){try{new Notification(title,{body})}catch(e){}}
+function tick(){
+  if(today()!==DAYKEY){DAYKEY=today();buildWindows();renderDates()}
+  renderToday();
+  if(!W||!canNotify()||Notification.permission!=="granted")return;
+  const now=nowMin(),k=today(),sent=get("sent",{});
+  for(const n of PRAYERS){
+    const left=W[n][1]-now,key=k+n;
+    if(!isDone(k,n)&&now>=W[n][0]&&left>0&&left<=20&&!sent[key]){
+      notify(LABEL[n]+" prayer","Only "+left+" minutes left. Pray now, then mark it done.");sent[key]=1;
+    }
+  }
+  if(!isDone(k,"Quran")&&new Date().getHours()===21&&!sent[k+"Q"]){notify("Quran","You haven’t read Quran yet today.");sent[k+"Q"]=1}
+  put("sent",sent);
+}
+
+/* ---------- azan ---------- */
+const AZ={on:get("azanOn",false),name:get("azanName",""),blob:null,buf:null,src:null};
+let AC=null;
+const ac=()=>AC||(AC=new (window.AudioContext||window.webkitAudioContext)());
+function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open("namaz",1);r.onupgradeneeded=()=>r.result.createObjectStore("files");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+async function idbPut(k,v){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction("files","readwrite");tx.objectStore("files").put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)})}
+async function idbGet(k){const db=await idb();return new Promise((res,rej)=>{const r=db.transaction("files").objectStore("files").get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function renderAzan(){
+  $("azanOn").checked=AZ.on;
+  $("azanNote").textContent=AZ.blob?"Azan audio: "+(AZ.name||"your file")+" ✓":"Choose the audio.";
+  $("azanTest").textContent=AZ.src?"Stop":"Play test";
+}
+function chime(C){
+  [0,0.7,1.4].forEach((d,i)=>{
+    const o=C.createOscillator(),g=C.createGain(),t0=C.currentTime+d;
+    o.type="sine";o.frequency.value=[523.25,659.25,783.99][i];
+    g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(0.3,t0+0.05);g.gain.exponentialRampToValueAtTime(0.0001,t0+2);
+    o.connect(g);g.connect(C.destination);o.start(t0);o.stop(t0+2.1);
+  });
+}
+function stopAzan(){if(AZ.src){try{AZ.src.stop()}catch(e){}AZ.src=null}renderAzan()}
+async function playAzan(){
+  stopAzan();
+  let C;try{C=ac();await C.resume()}catch(e){toast("Sound can’t play in this browser.");return}
+  if(C.state!=="running"){toast("Tap the screen once so the Azan can play.");return}
+  if(!AZ.blob){toast("Choose the audio.");return}
+  try{
+    if(!AZ.buf)AZ.buf=await C.decodeAudioData(await AZ.blob.arrayBuffer());
+    const s=C.createBufferSource();s.buffer=AZ.buf;s.connect(C.destination);
+    s.onended=()=>{if(AZ.src===s){AZ.src=null;renderAzan()}};
+    s.start();AZ.src=s;renderAzan();
+  }catch(e){toast("This file can’t be played. Try an MP3.")}
+}
+$("azanOn").onchange=e=>{AZ.on=e.target.checked;put("azanOn",AZ.on);try{ac().resume()}catch(err){}if(AZ.on)toast("Azan is on 🕌");scheduleNative()};
+$("azanPick").onclick=()=>$("azanFile").click();
+$("azanFile").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  if(f.size>20e6){toast("That file is too big. Choose one under 20 MB.");return}
+  try{await idbPut("azan",f)}catch(err){toast("The file couldn’t be saved in this browser.");return}
+  AZ.blob=f;AZ.buf=null;AZ.name=f.name;put("azanName",f.name);
+  AZ.on=true;put("azanOn",true);renderAzan();toast("Azan audio saved ✓");
+};
+$("azanTest").onclick=()=>AZ.src?stopAzan():playAzan();
+
+/* record your own Azan */
+const REC={mr:null,chunks:[],start:0,timer:null,stream:null};
+const mmss=sec=>Math.floor(sec/60)+":"+pad(Math.floor(sec%60));
+function recUI(){
+  const b=$("azanRec");
+  if(REC.mr){b.classList.add("on");b.innerHTML='<span class="recdot"></span>Stop · '+mmss((Date.now()-REC.start)/1000)}
+  else{b.classList.remove("on");b.textContent="🎙️ Record Azan"}
+}
+async function startRec(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==="undefined"){toast("Recording doesn’t work in this browser.");return}
+  stopAzan();
+  try{REC.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true}})}
+  catch(e){toast("Microphone permission is needed to record.");return}
+  const types=["audio/webm;codecs=opus","audio/mp4","audio/webm","audio/ogg"];
+  const type=types.find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));
+  try{REC.mr=new MediaRecorder(REC.stream,type?{mimeType:type}:undefined)}catch(e){REC.stream.getTracks().forEach(t=>t.stop());toast("Recording doesn’t work in this browser.");return}
+  REC.chunks=[];
+  REC.mr.ondataavailable=e=>{if(e.data&&e.data.size)REC.chunks.push(e.data)};
+  REC.mr.onstop=saveRec;
+  REC.mr.start(1000);REC.start=Date.now();
+  REC.timer=setInterval(()=>{recUI();if(Date.now()-REC.start>300000)stopRec()},500);
+  recUI();toast("Recording… tap Stop when you finish");
+}
+function stopRec(){if(REC.mr&&REC.mr.state!=="inactive")REC.mr.stop()}
+async function saveRec(){
+  const secs=(Date.now()-REC.start)/1000,type=(REC.mr&&REC.mr.mimeType)||"audio/webm";
+  clearInterval(REC.timer);REC.stream&&REC.stream.getTracks().forEach(t=>t.stop());
+  REC.mr=null;recUI();
+  if(secs<2||!REC.chunks.length){toast("That was too short. Try again.");return}
+  const blob=new Blob(REC.chunks,{type});
+  try{await idbPut("azan",blob)}catch(e){toast("The recording couldn’t be saved in this browser.");return}
+  AZ.blob=blob;AZ.buf=null;AZ.name="My recording ("+mmss(secs)+")";put("azanName",AZ.name);
+  AZ.on=true;put("azanOn",true);renderAzan();toast("Recording saved ✓ Tap Play test to listen");
+}
+$("azanRec").onclick=()=>REC.mr?stopRec():startRec();
+document.addEventListener("pointerdown",()=>{if(AC&&AC.state!=="running"){AC.resume().catch(()=>{})}},true);
+function checkAzan(){
+  if(NATIVE||!AZ.on||!W)return;
+  const now=nowMin(),k=today(),sent=get("azanSent",{});
+  for(const n of PRAYERS){
+    if(now>=W[n][0]&&now-W[n][0]<=2&&!sent[k+n]){
+      sent[k+n]=1;put("azanSent",sent);
+      playAzan();toast(LABEL[n]+" time 🕌");
+      if(canNotify()&&Notification.permission==="granted")notify(LABEL[n]+" time","It’s time for "+LABEL[n]+".");
+    }
+  }
+}
+(async()=>{try{const b=await idbGet("azan");if(b)AZ.blob=b}catch(e){}renderAzan()})();
+setInterval(checkAzan,15000);
+
+/* ---------- location ---------- */
+const sel=$("city");
+function useCoords(a,b){LAT=a;LNG=b;put("coords",[a,b]);buildWindows();renderToday();drawCompass();scheduleNative()}
+function applyPlace(){
+  const v=sel.value;put("place",v);
+  if(v==="gps"){
+    const saved=get("coords",null);if(saved){LAT=saved[0];LNG=saved[1];buildWindows();renderToday();drawCompass()}
+    if(!navigator.geolocation)return;
+    navigator.geolocation.getCurrentPosition(
+      p=>useCoords(p.coords.latitude,p.coords.longitude),
+      ()=>{if(LAT===null){$("next").innerHTML="Couldn’t find your location<small>Pick your city from the list above</small>"}},
+      {timeout:8000,maximumAge:3600000}
+    );
+  }else{const [a,b]=v.split(",").map(Number);useCoords(a,b)}
+}
+sel.onchange=applyPlace;
+
+/* ---------- views ---------- */
+const VIEWS=["aaj","quran","darood","qibla","record"];
+function show(){
+  const h=location.hash.slice(1),v=VIEWS.includes(h)?h:"aaj";
+  document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!=="v-"+v);
+  document.querySelectorAll("nav a").forEach(a=>{if(a.getAttribute("href")==="#"+v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+  if(v==="quran")renderQuran();
+  if(v==="darood")renderDarood();
+  if(v==="qibla")drawCompass();
+  if(v==="record")renderRecord();
+  window.scrollTo(0,0);
+}
+addEventListener("hashchange",show);
+
+/* ---------- start ---------- */
+sel.value=get("place","gps");
+renderDates();renderToday();renderQuran();renderDarood();renderAcct();if(SESSION)syncNow(true);
+checkBadges(true);
+/* ---------- phone app (Android): notifications that work even when the app is closed ---------- */
+function nativeUI(){
+  if(!NATIVE)return;
+  document.querySelector(".azan .field").style.display="none";
+  $("azanNote").textContent="The Azan plays at each prayer time, even when the app is closed.";
+  $("nnote").textContent="You’ll get a reminder 20 minutes before each prayer time ends, even when the app is closed.";
+  $("notif").textContent="Allow notifications";
+}
+async function nativeSetup(){
+  if(!LN)return;
+  try{
+    await LN.requestPermissions();
+    await LN.createChannel({id:"azan",name:"Azan",description:"Azan at the start of each prayer",importance:5,sound:"azan.mp3",visibility:1,vibration:true});
+    await LN.createChannel({id:"remind",name:"Reminders",description:"20 minutes before a prayer time ends",importance:4,visibility:1,vibration:true});
+  }catch(e){}
+}
+async function scheduleNative(){
+  if(!LN||LAT===null)return;
+  try{
+    const p=await LN.getPending();
+    if(p&&p.notifications&&p.notifications.length)await LN.cancel({notifications:p.notifications.map(n=>({id:n.id}))});
+    const list=[],now=Date.now();
+    for(let d=0;d<14;d++){
+      const day=new Date();day.setDate(day.getDate()+d);day.setHours(0,0,0,0);
+      const t=prayerTimes(day,LAT,LNG);
+      const ends={Fajr:t.Sunrise,Dhuhr:t.Asr,Asr:t.Maghrib,Maghrib:t.Isha,Isha:23+59/60};
+      PRAYERS.forEach((n,i)=>{
+        const start=new Date(day.getTime()+Math.round(t[n]*60)*60000);
+        const warn=new Date(day.getTime()+(Math.round(ends[n]*60)-20)*60000);
+        if(AZ.on&&start.getTime()>now)list.push({id:d*20+i+1,title:LABEL[n]+" time",body:"It’s time for "+LABEL[n]+".",channelId:"azan",sound:"azan.mp3",schedule:{at:start,allowWhileIdle:true}});
+        const done=d===0&&isDone(today(),n);
+        if(!done&&warn.getTime()>now)list.push({id:d*20+i+11,title:LABEL[n]+" prayer",body:"Only 20 minutes left. Pray now, then mark it done.",channelId:"remind",schedule:{at:warn,allowWhileIdle:true}});
+      });
+    }
+    if(list.length)await LN.schedule({notifications:list});
+  }catch(e){}
+}
+nativeUI();
+if(NATIVE)nativeSetup().then(scheduleNative);
+
+show();applyPlace();
+setInterval(tick,60000);
+</script>
+</body>
+</html>
